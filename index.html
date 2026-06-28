@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operon MLOps Pipeline Demo</title>
+  <style>
+    :root{
+      --bg:#f7faf8;
+      --surface:#ffffff;
+      --surface-2:#eef7f3;
+      --ink:#0b1f1a;
+      --muted:#4d625b;
+      --line:#d8e7e1;
+      --brand:#0f7f68;
+      --brand-dark:#085443;
+      --brand-soft:#dff5ee;
+      --blue:#245bff;
+      --blue-soft:#e8edff;
+      --amber:#f6a623;
+      --red:#d94b4b;
+      --shadow:0 18px 50px rgba(10, 35, 30, .10);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+    a{color:inherit}
+    .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+    .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#061b16 0%,#083b31 45%,#0f7f68 100%);color:#fff;border-bottom-left-radius:34px;border-bottom-right-radius:34px}
+    .hero:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.20),transparent 22%),radial-gradient(circle at 70% 20%,rgba(36,91,255,.22),transparent 22%),radial-gradient(circle at 75% 80%,rgba(246,166,35,.16),transparent 25%);pointer-events:none}
+    .nav{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:24px 0}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.03em}
+    .brand img{height:34px;max-width:190px;object-fit:contain;filter:brightness(0) invert(1)}
+    .brand .fallback{font-size:28px;text-transform:lowercase}
+    .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.10);padding:9px 13px;border-radius:999px;font-size:13px;color:#eafff8;backdrop-filter:blur(10px)}
+    .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.12fr .88fr;gap:36px;align-items:center;padding:54px 0 70px}
+    h1{font-size:clamp(42px,6vw,76px);line-height:.96;margin:18px 0 20px;letter-spacing:-.065em}
+    .lead{font-size:20px;color:#e8fff8;max-width:740px;margin:0 0 26px}
+    .cta-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+    .btn{border:0;border-radius:14px;padding:13px 17px;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:.2s ease;background:#fff;color:var(--brand-dark)}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+    .btn.secondary{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);color:#fff}
+    .hero-card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:26px;padding:22px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.22)}
+    .mini-title{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:#c9fff1;font-weight:800;margin-bottom:10px}
+    .flow-comparison{display:grid;gap:14px}
+    .flow-box{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px}
+    .flow-box strong{display:block;margin-bottom:8px;color:#fff}
+    .flow-box p{margin:0;color:#dff8f2;font-size:14px}
+    .arrow{color:#9ff0d8;font-weight:800;margin:0 8px}
+    section{padding:62px 0}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}
+    .section-head h2{font-size:34px;line-height:1.05;letter-spacing:-.04em;margin:0;color:#081f19}
+    .section-head p{margin:8px 0 0;color:var(--muted);max-width:650px}
+    .grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+    .problem-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-height:160px}
+    .problem-card .num{display:inline-flex;width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand-dark);font-weight:850;margin-bottom:12px}
+    .problem-card h3{margin:0 0 8px;font-size:16px;line-height:1.2}
+    .problem-card p{margin:0;color:var(--muted);font-size:14px}
+    .pipeline-shell{display:grid;grid-template-columns:370px 1fr;gap:22px;align-items:start}
+    .steps{display:grid;gap:9px;position:sticky;top:16px}
+    .step-btn{width:100%;text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);padding:13px 14px;border-radius:15px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:.18s ease;font-weight:750;box-shadow:0 8px 24px rgba(8,31,25,.04)}
+    .step-btn:hover{border-color:#9ccfbe;transform:translateX(3px)}
+    .step-btn.active{background:var(--brand-dark);border-color:var(--brand-dark);color:#fff;box-shadow:0 16px 38px rgba(8,84,67,.22)}
+    .step-index{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:10px;background:var(--brand-soft);color:var(--brand-dark);font-size:13px;font-weight:900}
+    .step-btn.active .step-index{background:rgba(255,255,255,.18);color:#fff}
+    .detail{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .detail-top{padding:26px 28px;background:linear-gradient(135deg,#ffffff,#f1faf7)}
+    .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:var(--brand);font-weight:900;margin-bottom:8px}
+    .detail h3{font-size:30px;line-height:1.06;letter-spacing:-.035em;margin:0 0 10px}
+    .detail .summary{margin:0;color:var(--muted);font-size:17px}
+    .detail-body{padding:24px 28px 28px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    .info-card{border:1px solid var(--line);border-radius:17px;padding:17px;background:#fff}
+    .info-card.full{grid-column:1 / -1;background:var(--surface-2)}
+    .label{display:flex;align-items:center;gap:8px;font-weight:900;color:#14372f;margin-bottom:7px;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--brand)}
+    .info-card p{margin:0;color:var(--muted)}
+    .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .tag{border-radius:999px;padding:7px 10px;background:var(--brand-soft);color:var(--brand-dark);font-weight:750;font-size:13px}
+    .tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .tool-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+    .tool-card h3{margin:0 0 8px;font-size:19px;letter-spacing:-.02em}
+    .tool-card p{margin:0;color:var(--muted);font-size:15px}
+    .tool-card .choice{display:inline-block;margin-bottom:12px;background:var(--brand-soft);color:var(--brand-dark);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:850}
+    .trade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .trade{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+    .trade h3{margin:0 0 10px;font-size:20px}
+    .trade p{margin:0;color:var(--muted)}
+    .phase-track{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .phase{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;min-height:210px;box-shadow:var(--shadow)}
+    .phase span{display:inline-flex;width:34px;height:34px;border-radius:11px;align-items:center;justify-content:center;background:var(--brand);color:#fff;font-weight:900;margin-bottom:14px}
+    .phase h3{font-size:17px;margin:0 0 8px}
+    .phase p{font-size:14px;color:var(--muted);margin:0}
+    .considerations{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .consideration{background:linear-gradient(180deg,#fff,#f6fbf9);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+    .consideration h3{margin:0 0 8px}
+    .consideration p{margin:0;color:var(--muted)}
+    .footer{padding:36px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+    .mobile-note{display:none}
+    @media(max-width:1020px){.hero-grid,.pipeline-shell{grid-template-columns:1fr}.steps{position:static}.grid-5,.tool-grid,.trade-grid,.phase-track,.considerations{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:680px){.wrap{padding:0 16px}.hero-grid{padding:34px 0 48px}.nav{padding:18px 0}.grid-5,.tool-grid,.trade-grid,.phase-track,.considerations,.detail-body{grid-template-columns:1fr}.detail-body .full{grid-column:auto}h1{font-size:42px}.section-head{display:block}.mobile-note{display:block;color:var(--muted);font-size:14px}.steps{max-height:360px;overflow:auto}.brand img{max-width:150px}}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="nav">
+        <div class="brand">
+          <img src="https://www.operonsolutions.com/logos/OperonSolutions3.svg" alt="Operon Solutions logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+          <span class="fallback" style="display:none">operon</span>
+        </div>
+        <div class="pill">YOLO / P&amp;ID MLOps Proposal</div>
+      </nav>
+      <div class="hero-grid">
+        <div>
+          <div class="pill">Lean architecture, not an implementation plan</div>
+          <h1>From manual Colab training to a controlled model lifecycle.</h1>
+          <p class="lead">A simple interactive summary of the proposed Operon MLOps pipeline: version the dataset, train reproducibly, track experiments, register models, deploy safely, and prepare for monitoring.</p>
+          <div class="cta-row">
+            <a class="btn" href="#pipeline">Explore pipeline</a>
+            <a class="btn secondary" href="#tools">View tool choices</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="mini-title">Current → Proposed</div>
+          <div class="flow-comparison">
+            <div class="flow-box"><strong>Current workflow</strong><p>Label locally <span class="arrow">→</span> Drive <span class="arrow">→</span> Colab <span class="arrow">→</span> manual download <span class="arrow">→</span> manual app swap</p></div>
+            <div class="flow-box"><strong>Target workflow</strong><p>Label <span class="arrow">→</span> review <span class="arrow">→</span> DVC/GCS <span class="arrow">→</span> Vertex AI <span class="arrow">→</span> MLflow <span class="arrow">→</span> approved deployment</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="problems">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>The five gaps this design fixes</h2><p>The proposal maps each current pain point to a concrete control in the target workflow.</p></div>
+        </div>
+        <div class="grid-5">
+          <div class="problem-card"><div class="num">1</div><h3>No dataset versioning</h3><p>DVC + GCS gives every dataset version a traceable identity.</p></div>
+          <div class="problem-card"><div class="num">2</div><h3>No experiment tracking</h3><p>MLflow records metrics, configs, artifacts, and links to data/code versions.</p></div>
+          <div class="problem-card"><div class="num">3</div><h3>No model registry</h3><p>MLflow Model Registry manages model versions and lifecycle stages.</p></div>
+          <div class="problem-card"><div class="num">4</div><h3>No reproducibility</h3><p>DVC + Docker + Vertex AI + MLflow connect data, code, environment, and results.</p></div>
+          <div class="problem-card"><div class="num">5</div><h3>Manual deployment</h3><p>Versioned loading and a pull-agent remove manual model swapping.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>Interactive pipeline walkthrough</h2><p>Click each stage to see the tool choice, what it fixes, the main tradeoff, and where human control remains.</p></div>
+        </div>
+        <p class="mobile-note">Tip: scroll the step list and tap a stage.</p>
+        <div class="pipeline-shell">
+          <div class="steps" id="steps"></div>
+          <article class="detail" id="detail"></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>Recommended tool choices</h2><p>These choices keep the design close to Operon’s current environment while removing the fragile manual parts.</p></div>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-card"><span class="choice">DVC + GCS</span><h3>Dataset versioning</h3><p>Replaces Google Drive folders with reproducible dataset versions stored in GCS.</p></div>
+          <div class="tool-card"><span class="choice">Vertex AI</span><h3>Managed training</h3><p>Replaces Colab with managed GPU jobs running a consistent Docker environment.</p></div>
+          <div class="tool-card"><span class="choice">MLflow</span><h3>Tracking + registry</h3><p>Centralizes experiment history and model lifecycle in one controlled system.</p></div>
+          <div class="tool-card"><span class="choice">Docker</span><h3>Reproducible environment</h3><p>Pins dependencies so training does not depend on whatever Colab environment happens to exist.</p></div>
+          <div class="tool-card"><span class="choice">Versioned loader</span><h3>Cloud deployment</h3><p>The app loads approved model versions instead of relying on manual file replacement.</p></div>
+          <div class="tool-card"><span class="choice">Pull-agent</span><h3>On-prem deployment</h3><p>Fits restricted networks by letting customer-side machines pull approved models safely.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tradeoffs">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>Key tradeoffs</h2><p>The design is intentionally practical: enough structure to be reliable, without jumping straight to a heavy MLOps platform.</p></div>
+        </div>
+        <div class="trade-grid">
+          <div class="trade"><h3>Managed vs. self-hosted</h3><p>Vertex AI reduces GPU infrastructure work but costs more than raw VMs. MLflow gives ownership/control but needs setup and maintenance.</p></div>
+          <div class="trade"><h3>Simplicity vs. completeness</h3><p>The MVP focuses on version data → train → track → evaluate → register → deploy. Advanced pipeline orchestration can come later.</p></div>
+          <div class="trade"><h3>Automation vs. human control</h3><p>Automation handles repeatable work. Humans still approve annotations, model promotion, rollback, and on-prem rollout decisions.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="phases">
+      <div class="wrap">
+        <div class="section-head">
+          <div><h2>Phased path to target state</h2><p>A staged rollout lowers risk and avoids overbuilding before the core loop is stable.</p></div>
+        </div>
+        <div class="phase-track">
+          <div class="phase"><span>1</span><h3>Reproducibility</h3><p>DVC + GCS for dataset versions, and Vertex AI for repeatable training.</p></div>
+          <div class="phase"><span>2</span><h3>Tracking</h3><p>Add MLflow tracking and evaluation checks to compare experiments clearly.</p></div>
+          <div class="phase"><span>3</span><h3>Registry</h3><p>Use MLflow Model Registry and an approval workflow for production candidates.</p></div>
+          <div class="phase"><span>4</span><h3>Deployment</h3><p>Move to version-based loading and pull-agent deployment for restricted networks.</p></div>
+          <div class="phase"><span>5</span><h3>Monitoring</h3><p>Log confidence and detection signals to guide future retraining decisions.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="future">
+      <div class="wrap">
+        <div class="section-head"><div><h2>Additional design considerations</h2><p>These are not all day-one requirements, but they show how the system can mature safely.</p></div></div>
+        <div class="considerations">
+          <div class="consideration"><h3>Rollback strategy</h3><p>Keep the previous approved model available so a bad update can be reverted without retraining or searching for old files.</p></div>
+          <div class="consideration"><h3>Monitoring limitation</h3><p>Production usually lacks ground-truth labels, so confidence trends and detection counts are useful proxy signals, not proof of accuracy.</p></div>
+          <div class="consideration"><h3>Future retraining triggers</h3><p>Start with human-approved retraining. Later, trigger retraining when enough new labels accumulate or sustained drift signals appear.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">Operon MLOps proposal demo • Designed as an executive-friendly summary of the supporting document.</div>
+  </footer>
+
+  <script>
+    const stages = [
+      {
+        title:'Annotation stays the same',
+        tool:'LabelImg',
+        summary:'Keep the existing labeling workflow so the team does not need to migrate annotation tools immediately.',
+        fixes:'Preserves the current YOLO-format labeling process while moving the downstream handoff away from Google Drive.',
+        tradeoff:'This does not improve label quality by itself; quality control needs to be added after annotation.',
+        human:'Human annotator labels P&ID drawings. Domain judgment remains required.',
+        tags:['Current tool retained','Low migration cost','YOLO labels']
+      },
+      {
+        title:'Annotation review',
+        tool:'Human spot-check / review checklist',
+        summary:'Add a lightweight review step before new labels enter the training dataset.',
+        fixes:'Catches wrong classes, missing symbols, bad boxes, inconsistent rules, and unapproved new symbol types before they affect future models.',
+        tradeoff:'Adds a small manual checkpoint, but reduces the much larger risk of training on bad labels.',
+        human:'Reviewer checks a sample of the new labeled batch before dataset versioning.',
+        tags:['Quality gate','Human-in-loop','Label risk control']
+      },
+      {
+        title:'Dataset versioning',
+        tool:'DVC + GCS',
+        summary:'Use DVC as the dataset versioning layer and GCS as the remote storage backend.',
+        fixes:'Solves “no dataset versioning” by tying each dataset version to Git metadata while storing images and labels in GCS.',
+        tradeoff:'DVC adds workflow complexity and can be slower with many small image files, but it provides strong traceability.',
+        human:'Dataset is intentionally pushed only after review, making the push a sign-off point.',
+        tags:['Fixes Drive chaos','Traceable data','Reproducible dataset']
+      },
+      {
+        title:'Training trigger',
+        tool:'GitHub Actions',
+        summary:'A committed dataset version triggers the training workflow automatically.',
+        fixes:'Removes the manual Colab start step and makes training start from a clear versioned handoff.',
+        tradeoff:'GitHub Actions is simple and familiar, but it is not a full ML pipeline orchestrator.',
+        human:'No human needed after push unless validation or training fails.',
+        tags:['Automation','CI trigger','Less manual work']
+      },
+      {
+        title:'Dataset validation',
+        tool:'Automated validation checks',
+        summary:'Validate labels and dataset structure before spending GPU time.',
+        fixes:'Catches missing labels, invalid class names, broken bounding boxes, empty files, and bad splits before training.',
+        tradeoff:'Automated validation catches mechanical issues, but it cannot replace human judgment on whether a symbol was labeled correctly.',
+        human:'Human fixes the dataset only if validation fails.',
+        tags:['Stops bad data','Saves GPU cost','Mechanical checks']
+      },
+      {
+        title:'Managed training',
+        tool:'Vertex AI Custom Jobs + Docker',
+        summary:'Run training in a Docker container on Vertex AI instead of a manual Colab notebook.',
+        fixes:'Solves reproducibility problems caused by changing notebook environments, disconnected sessions, and manual setup.',
+        tradeoff:'Vertex AI reduces infrastructure overhead and scales well, but costs more than managing raw GPU VMs and gives less low-level control.',
+        human:'ML engineer owns the training code/config; Vertex handles the job execution.',
+        tags:['Replaces Colab','Managed GPU','Containerized']
+      },
+      {
+        title:'Experiment tracking',
+        tool:'MLflow Tracking',
+        summary:'Log every training run, metric, config, artifact, and link to data/code versions.',
+        fixes:'Solves “no experiment tracking” by giving the team a central place to compare runs and understand why a model improved or regressed.',
+        tradeoff:'MLflow gives more ownership than external SaaS tools, but it requires hosting or managed setup.',
+        human:'Team reviews important runs and suspicious metrics before promotion.',
+        tags:['Metrics history','Run comparison','Owned system']
+      },
+      {
+        title:'Evaluation gate',
+        tool:'Fixed test set + threshold checks',
+        summary:'A trained model must pass objective quality checks before it can move forward.',
+        fixes:'Prevents “training finished” from automatically becoming “safe to deploy.” Checks mAP, regression vs production, critical classes, and speed.',
+        tradeoff:'A fixed test set is necessary, but it must be maintained carefully so it represents production drawings.',
+        human:'Humans investigate failures and tune thresholds over time.',
+        tags:['Quality gate','No silent regression','Critical classes']
+      },
+      {
+        title:'Model registry',
+        tool:'MLflow Model Registry',
+        summary:'Register passing models with lifecycle stages such as staging and production.',
+        fixes:'Solves “no model registry” by creating a single source of truth for model versions, metadata, metrics, and approval status.',
+        tradeoff:'MLflow registry is more structured than a folder of model files, but still needs disciplined promotion practices.',
+        human:'Model is reviewed before being promoted from staging to production.',
+        tags:['Versioned models','Staging/production','Traceability']
+      },
+      {
+        title:'Human approval',
+        tool:'MLflow stage transition / approval workflow',
+        summary:'Do not auto-deploy every model just because it passes metrics.',
+        fixes:'Adds safety for production deployment, especially when metrics pass but sample predictions still look risky.',
+        tradeoff:'Slower than full automation, but safer during early rollout and on-prem customer deployments.',
+        human:'Human reviews metrics and predictions, then approves promotion.',
+        tags:['Controlled automation','Production safety','Review before ship']
+      },
+      {
+        title:'Versioned deployment',
+        tool:'Application model loader',
+        summary:'The application loads the latest approved production model instead of relying on manual file replacement.',
+        fixes:'Solves manual deployment risk by making the deployed model version controlled, visible, and consistent.',
+        tradeoff:'Requires the application to support dynamic model loading or configurable model paths.',
+        human:'Human only intervenes if deployment fails or rollback is needed.',
+        tags:['Removes file swap','Consistent deploy','Model version visible']
+      },
+      {
+        title:'On-prem deployment',
+        tool:'Pull-agent',
+        summary:'For restricted networks, an on-prem agent pulls approved model updates rather than receiving inbound pushes.',
+        fixes:'Supports on-prem constraints by avoiding inbound access while still enabling approved model updates and rollback.',
+        tradeoff:'Requires a small agent to maintain, and some sites may require offline transfer instead of network pull.',
+        human:'Customer or team may approve rollout windows; rollback remains a human decision.',
+        tags:['Restricted networks','Pull not push','Rollback versions']
+      },
+      {
+        title:'Production monitoring',
+        tool:'Lightweight inference logging',
+        summary:'Start by logging proxy signals such as model version, confidence scores, detection counts, and low-confidence rates.',
+        fixes:'Adds early warning signals for production data changes and possible model drift.',
+        tradeoff:'These signals do not prove accuracy because production usually lacks ground-truth labels.',
+        human:'Humans review alerts and decide whether new annotation/retraining is needed.',
+        tags:['Drift signals','Future phase','Human review']
+      }
+    ];
+
+    const stepsEl = document.getElementById('steps');
+    const detailEl = document.getElementById('detail');
+
+    function renderSteps(active=0){
+      stepsEl.innerHTML = stages.map((s,i)=>`<button class="step-btn ${i===active?'active':''}" onclick="selectStage(${i})"><span class="step-index">${String(i+1).padStart(2,'0')}</span><span>${s.title}</span></button>`).join('');
+    }
+
+    function renderDetail(i){
+      const s = stages[i];
+      detailEl.innerHTML = `
+        <div class="detail-top">
+          <div class="eyebrow">Stage ${String(i+1).padStart(2,'0')} • ${s.tool}</div>
+          <h3>${s.title}</h3>
+          <p class="summary">${s.summary}</p>
+          <div class="tagrow">${s.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="detail-body">
+          <div class="info-card"><div class="label"><span class="dot"></span>Tool choice</div><p>${s.tool}</p></div>
+          <div class="info-card"><div class="label"><span class="dot"></span>What it fixes</div><p>${s.fixes}</p></div>
+          <div class="info-card"><div class="label"><span class="dot"></span>Key tradeoff</div><p>${s.tradeoff}</p></div>
+          <div class="info-card"><div class="label"><span class="dot"></span>Human role</div><p>${s.human}</p></div>
+        </div>`;
+    }
+
+    window.selectStage = function(i){ renderSteps(i); renderDetail(i); };
+    renderSteps(0); renderDetail(0);
+  </script>
+</body>
+</html>
